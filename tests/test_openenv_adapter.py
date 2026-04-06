@@ -15,6 +15,14 @@ class TestRazorpayItchOpenEnv(unittest.TestCase):
         self.assertEqual(observation.metadata["step_count"], 0)
         self.assertGreater(len(observation.factories), 0)
         self.assertGreater(len(observation.trucks), 0)
+        self.assertEqual(
+            sorted(observation.task_scores.keys()),
+            [
+                "easy_deliver_one_load",
+                "hard_zero_overflow",
+                "medium_fleet_efficiency",
+            ],
+        )
 
         next_observation = env.step(
             FreightAction(truck_id=0, action_type="SMART_DISPATCH")
@@ -23,4 +31,7 @@ class TestRazorpayItchOpenEnv(unittest.TestCase):
         self.assertIsInstance(next_observation.reward, float)
         self.assertEqual(env.state.step_count, 1)
         self.assertGreaterEqual(next_observation.metadata["step_count"], 1)
+        self.assertTrue(
+            all(0.0 <= score <= 1.0 for score in next_observation.task_scores.values())
+        )
         env.close()

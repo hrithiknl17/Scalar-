@@ -78,6 +78,14 @@ The reward is designed for partial progress:
 - penalty for impossible dispatches
 - penalty for ending an episode with undelivered cargo on trucks
 
+### Task graders
+
+The OpenEnv observation includes three explicit task scores in the `0.0` to `1.0` range:
+
+- `easy_deliver_one_load`: `1.0` once at least one load has been delivered, else `0.0`
+- `medium_fleet_efficiency`: current average fleet utilization
+- `hard_zero_overflow`: starts at `1.0` and drops as overflow events accumulate
+
 ## Repo layout
 
 ```text
@@ -94,6 +102,9 @@ train.py
 evaluate.py
 demo.py
 openenv_app.py
+inference.py
+openenv.yaml
+Dockerfile
 tests/
 artifacts/
 media/
@@ -153,6 +164,19 @@ Then open:
 http://localhost:8000/web
 ```
 
+### 7. Run LLM inference
+
+Set the required environment variables and run the root inference script:
+
+```powershell
+$env:API_BASE_URL="https://your-openai-compatible-endpoint/v1"
+$env:MODEL_NAME="your-model-name"
+$env:HF_TOKEN="your-token"
+venv\Scripts\python.exe inference.py --max-steps 25 --seed 42
+```
+
+`inference.py` uses the OpenAI Python client and converts model JSON output into `FreightAction` objects.
+
 ## Usage guide
 
 ### Run the demo
@@ -205,6 +229,14 @@ This repo now supports two interfaces over the same logistics simulation:
 
 Typed OpenEnv request and response models are defined in `razorpay_itch_env/openenv_models.py`.
 
+### Deployment files
+
+The repo includes the root deployment files required for OpenEnv/Hugging Face packaging:
+
+- `openenv.yaml`
+- `Dockerfile`
+- `inference.py`
+
 ## Baseline results
 
 Random-policy sanity check:
@@ -240,6 +272,9 @@ Use this framing:
 
 - environment code in `razorpay_itch_env/`
 - OpenEnv server entrypoint in `openenv_app.py`
+- root inference script in `inference.py`
+- root deployment manifest in `openenv.yaml`
+- root container file in `Dockerfile`
 - training script in `train.py`
 - evaluation script in `evaluate.py`
 - screenshots in `media/`

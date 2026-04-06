@@ -48,6 +48,7 @@ class FreightObservation(Observation):
     factories: List[FactoryStatus]
     trucks: List[TruckStatus]
     message: str
+    task_scores: dict[str, float] = Field(default_factory=dict)
 
 
 class FreightState(State):

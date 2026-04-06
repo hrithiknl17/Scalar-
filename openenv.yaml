@@ -1,0 +1,24 @@
+id: RazorpayItch-v0
+name: Razorpay Itch Freight Dispatcher
+version: "0.1.0"
+description: >
+  OpenEnv-compatible outbound pickup logistics environment for manufacturers.
+  Agents dispatch trucks to factories, return cargo to a hub, and balance delivery
+  throughput against capacity overflow and fleet efficiency.
+authors:
+  - name: Hrithik
+    github: "https://github.com/hrithiknl17"
+license: mit
+action: FreightAction
+observation: FreightObservation
+entry_point: razorpay_itch_env.openenv_env:RazorpayItchOpenEnv
+scenarios:
+  - easy
+  - medium
+  - hard
+tags:
+  - logistics
+  - routing
+  - reinforcement-learning
+  - openenv
+  - fleet-dispatch

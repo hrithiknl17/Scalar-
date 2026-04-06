@@ -157,6 +157,7 @@ class RazorpayItchOpenEnv(
             factories=self._get_factory_statuses(),
             trucks=self._get_truck_statuses(),
             message=message,
+            task_scores=self._compute_task_scores(),
             metadata={
                 "episode_id": self._state.episode_id,
                 "step_count": self._state.step_count,
@@ -165,6 +166,24 @@ class RazorpayItchOpenEnv(
                 "overflow_events": self._gym_env.overflow_events,
             },
         )
+
+    def _compute_task_scores(self) -> dict[str, float]:
+        easy_task = 1.0 if self._gym_env.total_cargo_delivered > 0 else 0.0
+
+        if self._gym_env.trucks:
+            medium_task = sum(truck.utilization for truck in self._gym_env.trucks) / len(
+                self._gym_env.trucks
+            )
+        else:
+            medium_task = 0.0
+
+        hard_task = max(0.0, 1.0 - (self._gym_env.overflow_events / 100.0))
+
+        return {
+            "easy_deliver_one_load": round(min(max(easy_task, 0.0), 1.0), 4),
+            "medium_fleet_efficiency": round(min(max(medium_task, 0.0), 1.0), 4),
+            "hard_zero_overflow": round(min(max(hard_task, 0.0), 1.0), 4),
+        }
 
     def _get_factory_statuses(self) -> List[FactoryStatus]:
         return [self._serialize_factory(factory) for factory in self._gym_env.factories]
