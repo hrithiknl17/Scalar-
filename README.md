@@ -3,6 +3,7 @@
 ![Python](https://img.shields.io/badge/Python-3.14-blue)
 ![Gymnasium](https://img.shields.io/badge/Gymnasium-RL%20Environment-green)
 ![Stable-Baselines3](https://img.shields.io/badge/Stable--Baselines3-PPO-orange)
+![OpenEnv](https://img.shields.io/badge/OpenEnv-API%20Ready-purple)
 ![Domain](https://img.shields.io/badge/Domain-Logistics%20RL-red)
 ![Status](https://img.shields.io/badge/Status-Hackathon%20Ready-brightgreen)
 
@@ -29,15 +30,9 @@ Mid-episode state after several dispatch steps:
 
 ![Environment mid-episode state](media/env_mid_episode.png)
 
-## Demo video
+## Demo walkthrough
 
-Add your recording link here before submission:
-
-```text
-Demo Video: https://your-video-link-here
-```
-
-Suggested demo flow for the video:
+Suggested live demo flow:
 
 1. Introduce the logistics problem in one sentence.
 2. Show the environment screenshots and explain factories, trucks, and hub.
@@ -65,6 +60,13 @@ The action space is discrete but semantically meaningful:
 - `N+1..2N`: return a truck to the hub
 - remaining actions: explicit truck-to-factory assignments
 
+The OpenEnv adapter exposes the same logic through typed actions:
+
+- `SMART_DISPATCH`
+- `DISPATCH_TO_FACTORY`
+- `RETURN_TO_HUB`
+- `NOOP`
+
 ### Reward shaping
 
 The reward is designed for partial progress:
@@ -83,12 +85,15 @@ razorpay_itch_env/
   __init__.py
   env.py
   models.py
+  openenv_models.py
+  openenv_env.py
   spaces.py
   generator.py
   renderer.py
 train.py
 evaluate.py
 demo.py
+openenv_app.py
 tests/
 artifacts/
 media/
@@ -127,6 +132,25 @@ venv\Scripts\python.exe train.py --timesteps 20000 --n-envs 2 --seed 42
 
 ```powershell
 venv\Scripts\python.exe evaluate.py --model-path artifacts\ppo_razorpay_itch.zip --episodes 10 --seed 42
+```
+
+### 6. Run the OpenEnv server
+
+```powershell
+venv\Scripts\python.exe -m uvicorn openenv_app:app --host 0.0.0.0 --port 8000
+```
+
+To enable the built-in OpenEnv web UI:
+
+```powershell
+$env:ENABLE_WEB_INTERFACE="true"
+venv\Scripts\python.exe -m uvicorn openenv_app:app --host 0.0.0.0 --port 8000
+```
+
+Then open:
+
+```text
+http://localhost:8000/web
 ```
 
 ## Usage guide
@@ -172,6 +196,15 @@ Outputs are saved to:
 venv\Scripts\python.exe evaluate.py --model-path artifacts\ppo_razorpay_itch.zip
 ```
 
+### Use the OpenEnv adapter
+
+This repo now supports two interfaces over the same logistics simulation:
+
+- Gymnasium environment for PPO training in `razorpay_itch_env/env.py`
+- OpenEnv server adapter for typed API access in `razorpay_itch_env/openenv_env.py`
+
+Typed OpenEnv request and response models are defined in `razorpay_itch_env/openenv_models.py`.
+
 ## Baseline results
 
 Random-policy sanity check:
@@ -206,6 +239,7 @@ Use this framing:
 ## Submission checklist
 
 - environment code in `razorpay_itch_env/`
+- OpenEnv server entrypoint in `openenv_app.py`
 - training script in `train.py`
 - evaluation script in `evaluate.py`
 - screenshots in `media/`

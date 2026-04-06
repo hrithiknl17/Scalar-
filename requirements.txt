@@ -5,3 +5,4 @@ torch>=2.0.0
 tensorboard>=2.13.0
 matplotlib>=3.7.0
 imageio>=2.31.0
+openenv-core>=0.2.3
