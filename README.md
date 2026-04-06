@@ -1,18 +1,58 @@
-# Razorpay Itch Hackathon Environment
+# Razorpay Itch: Autonomous Fleet & Freight Dispatcher
 
-`RazorpayItch-v0` is a Gymnasium environment for the outbound pickup logistics problem:
+An OpenEnv / Gymnasium reinforcement learning environment for the logistics pain point:
 
-"Why can't manufacturers rely on guaranteed, accountable pickup logistics for outbound deliveries?"
+> Why can't manufacturers rely on guaranteed, accountable pickup logistics for outbound deliveries?
 
-The task is framed as a dynamic vehicle routing and capacity-constrained dispatch problem. An RL agent controls a fleet of trucks that must pick up factory cargo, return it to a hub, and prevent factory loading docks from overflowing.
+This project models outbound pickup logistics as a dynamic vehicle routing and capacity-constrained dispatch problem. An RL agent controls a fleet of trucks that must pick up factory cargo, return it to a hub, and prevent factory loading docks from overflowing.
 
-## Environment summary
+## Why this is a strong hackathon problem
 
-- `Observation`: fixed-length vector containing factory backlog, truck state, traffic map, and global utilization signals.
-- `Action`: discrete control space with `NOOP`, smart dispatch, return-to-hub, and explicit truck-to-factory assignments.
-- `Reward`: shaped for partial progress.
-  - Positive reward for efficient pickups and deliveries.
-  - Negative reward for over-capacity factories, failed dispatches, and stranded trucks at episode end.
+- It maps to a real operations problem, not a toy environment.
+- It has meaningful partial-progress rewards instead of a binary win/loss signal.
+- It combines routing, capacity management, backlog control, and limited operating time.
+- It is directly trainable with standard RL tooling.
+
+## Screenshots
+
+Initial environment state after reset:
+
+![Environment reset state](media/env_reset.png)
+
+Mid-episode state after several dispatch steps:
+
+![Environment mid-episode state](media/env_mid_episode.png)
+
+## Environment design
+
+### Observation space
+
+The observation is a fixed-length vector built from:
+
+- factory backlog, fullness, cargo wait time, and coordinates
+- truck position, remaining capacity, utilization, current status, and target
+- traffic grid features
+- global congestion and utilization signals
+
+### Action space
+
+The action space is discrete but semantically meaningful:
+
+- `0`: `NOOP`
+- `1..N`: smart-dispatch a truck to the best available factory
+- `N+1..2N`: return a truck to the hub
+- remaining actions: explicit truck-to-factory assignments
+
+### Reward shaping
+
+The reward is designed for partial progress:
+
+- positive reward for successful pickups
+- higher reward for efficient truck utilization
+- positive reward for returning cargo to the hub
+- penalty when factories remain full
+- penalty for impossible dispatches
+- penalty for ending an episode with undelivered cargo on trucks
 
 ## Repo layout
 
@@ -28,41 +68,91 @@ train.py
 evaluate.py
 demo.py
 tests/
+artifacts/
+media/
 ```
 
-## Install
+## Quickstart
+
+### 1. Create and activate a virtual environment
 
 ```powershell
 python -m venv venv
 venv\Scripts\Activate.ps1
+```
+
+### 2. Install dependencies
+
+```powershell
 pip install -r requirements.txt
 ```
 
-Note: `pygame` was intentionally left out of `requirements.txt` because it currently fails to build on Python 3.14 on Windows and is not required for the matplotlib-based renderer or PPO baseline.
+Note: `pygame` is intentionally excluded because it fails to build on Python 3.14 on Windows and is not required for the current matplotlib renderer or PPO baseline.
 
-## Run
+### 3. Run a random-policy sanity check
 
-Quick random rollout:
+```powershell
+venv\Scripts\python.exe demo.py --episodes 2 --max-steps 25 --seed 42
+```
+
+### 4. Train a PPO baseline
+
+```powershell
+venv\Scripts\python.exe train.py --timesteps 20000 --n-envs 2 --seed 42
+```
+
+### 5. Evaluate the saved model
+
+```powershell
+venv\Scripts\python.exe evaluate.py --model-path artifacts\ppo_razorpay_itch.zip --episodes 10 --seed 42
+```
+
+## Usage guide
+
+### Run the demo
+
+Use the demo script to prove the environment resets, steps, and returns metrics correctly.
 
 ```powershell
 venv\Scripts\python.exe demo.py
 ```
 
-Train PPO:
+Expected output format:
 
-```powershell
-venv\Scripts\python.exe train.py --timesteps 200000
+```json
+{"episode": 0, "steps": 25, "total_reward": 7.51, "cargo_delivered": 1, "cargo_picked_up": 23, "overflow_events": 55, "fuel_consumed": 237.89}
 ```
 
-Evaluate a saved model:
+### Train your own baseline
+
+The included PPO script uses:
+
+- `Monitor` for episode logging
+- `VecNormalize` for observation and reward normalization
+- `EvalCallback` for checkpointing and evaluation
+
+Example:
+
+```powershell
+venv\Scripts\python.exe train.py --timesteps 100000 --n-envs 4 --seed 42
+```
+
+Outputs are saved to:
+
+- `artifacts/ppo_razorpay_itch.zip`
+- `artifacts/vecnormalize.pkl`
+- `artifacts/tensorboard/`
+- `artifacts/eval_logs/`
+
+### Evaluate a trained model
 
 ```powershell
 venv\Scripts\python.exe evaluate.py --model-path artifacts\ppo_razorpay_itch.zip
 ```
 
-## Baseline outputs
+## Baseline results
 
-Short random-policy sanity check:
+Random-policy sanity check:
 
 ```json
 {"episode": 0, "steps": 25, "total_reward": 7.51, "cargo_delivered": 1, "cargo_picked_up": 23, "overflow_events": 55, "fuel_consumed": 237.89}
@@ -75,25 +165,35 @@ PPO baseline trained for `20000` timesteps with `2` environments:
 {"episodes": 10, "avg_reward": -695.246, "avg_deliveries": 71.6, "avg_overflows": 4292.3}
 ```
 
-Artifacts produced by training:
+Interpretation:
 
-- `artifacts/ppo_razorpay_itch.zip`
-- `artifacts/vecnormalize.pkl`
-- `artifacts/tensorboard/`
+- the environment is trainable end to end
+- the PPO agent already learns to increase completed deliveries
+- overflow pressure remains high, which makes the environment non-trivial and leaves room for better policies
 
-## Submission framing
+## How to present this in the hackathon
 
-This environment is strong for the hackathon because it is:
+Pitch it as a logistics control benchmark, not just a training script.
 
-- grounded in a real logistics pain point
-- RL-native instead of a static optimization script
-- shaped for partial credit instead of all-or-nothing rewards
-- extensible toward time windows, multi-stop routes, and curriculum training
+Use this framing:
+
+1. Manufacturers lose throughput when finished goods pile up at loading docks.
+2. This environment turns that pain point into an RL problem with explicit observations, actions, and shaped rewards.
+3. The contribution is a reusable, trainable benchmark for outbound pickup logistics with a working PPO baseline.
+
+## Submission checklist
+
+- environment code in `razorpay_itch_env/`
+- training script in `train.py`
+- evaluation script in `evaluate.py`
+- screenshots in `media/`
+- trained checkpoint in `artifacts/`
+- solution summary in `SOLUTION.md`
 
 ## Next improvements
 
-- add multi-stop routing instead of one-pickup dispatch
+- add multi-stop routing instead of single-pickup dispatch
 - model travel time directly instead of instant movement
 - add hard delivery deadlines and SLA penalties
 - add curriculum generation for easy-to-hard scenarios
-- benchmark PPO against heuristic dispatch baselines
+- benchmark PPO against hand-built dispatch heuristics
