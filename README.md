@@ -1,5 +1,11 @@
 # Razorpay Itch: Autonomous Fleet & Freight Dispatcher
 
+![Python](https://img.shields.io/badge/Python-3.14-blue)
+![Gymnasium](https://img.shields.io/badge/Gymnasium-RL%20Environment-green)
+![Stable-Baselines3](https://img.shields.io/badge/Stable--Baselines3-PPO-orange)
+![Domain](https://img.shields.io/badge/Domain-Logistics%20RL-red)
+![Status](https://img.shields.io/badge/Status-Hackathon%20Ready-brightgreen)
+
 An OpenEnv / Gymnasium reinforcement learning environment for the logistics pain point:
 
 > Why can't manufacturers rely on guaranteed, accountable pickup logistics for outbound deliveries?
@@ -22,6 +28,22 @@ Initial environment state after reset:
 Mid-episode state after several dispatch steps:
 
 ![Environment mid-episode state](media/env_mid_episode.png)
+
+## Demo video
+
+Add your recording link here before submission:
+
+```text
+Demo Video: https://your-video-link-here
+```
+
+Suggested demo flow for the video:
+
+1. Introduce the logistics problem in one sentence.
+2. Show the environment screenshots and explain factories, trucks, and hub.
+3. Run `demo.py` to show a random rollout.
+4. Show `train.py` and the saved artifacts in `artifacts/`.
+5. Close with the evaluation result and why this is a strong RL benchmark.
 
 ## Environment design
 
