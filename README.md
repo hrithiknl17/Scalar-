@@ -1,3 +1,12 @@
+---
+title: Razorpay Itch
+emoji: 🚛
+colorFrom: orange
+colorTo: red
+sdk: docker
+pinned: false
+---
+
 # Razorpay Itch: Autonomous Fleet & Freight Dispatcher
 
 ![Python](https://img.shields.io/badge/Python-3.14-blue)
