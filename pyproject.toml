@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "razorpay-itch-env"
+version = "0.1.0"
+description = "OpenEnv fleet dispatch logistics environment for outbound pickup coordination."
+authors = [
+    {name = "Hrithik", email = ""}
+]
+requires-python = ">=3.10"
+dependencies = [
+    "openenv-core>=0.2.3",
+    "openai>=1.0.0",
+    "uvicorn>=0.29.0",
+    "fastapi>=0.110.0",
+    "gymnasium>=0.29.0",
+    "numpy>=1.24.0",
+    "stable-baselines3>=2.0.0",
+]
+
+[project.scripts]
+server = "server.app:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["razorpay_itch_env*", "server*"]
+
+[project.entry-points."openenv.envs"]
+RazorpayItch-v0 = "razorpay_itch_env.openenv_env:RazorpayItchOpenEnv"

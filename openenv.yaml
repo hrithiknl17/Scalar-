@@ -16,6 +16,19 @@ scenarios:
   - easy
   - medium
   - hard
+tasks:
+  - name: easy_deliver_one_load
+    description: "Deliver at least one load to the hub."
+    difficulty: easy
+    grader: razorpay_itch_env.openenv_env:RazorpayItchOpenEnv
+  - name: medium_fleet_efficiency
+    description: "Maximize average fleet utilization across all trucks."
+    difficulty: medium
+    grader: razorpay_itch_env.openenv_env:RazorpayItchOpenEnv
+  - name: hard_zero_overflow
+    description: "Keep factory loading docks from overflowing throughout the episode."
+    difficulty: hard
+    grader: razorpay_itch_env.openenv_env:RazorpayItchOpenEnv
 tags:
   - logistics
   - routing
