@@ -12,3 +12,8 @@ app = create_app(
     observation_cls=FreightObservation,
     env_name="razorpay-itch",
 )
+
+
+@app.get("/")
+def root():
+    return {"status": "ok", "env": "razorpay-itch", "version": "0.1.0"}

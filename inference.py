@@ -55,23 +55,33 @@ def query_model(client: OpenAI, model_name: str, observation: FreightObservation
     return parse_action(content)
 
 
+API_BASE_URL = os.getenv("API_BASE_URL", "https://router.huggingface.co/together/v1")
+MODEL_NAME = os.getenv("MODEL_NAME", "meta-llama/Llama-3.3-70B-Instruct")
+HF_TOKEN = os.getenv("HF_TOKEN")
+
+
 def run_episode(max_steps: int, seed: int) -> dict[str, Any]:
-    base_url = os.getenv("API_BASE_URL")
-    model_name = os.getenv("MODEL_NAME")
-    api_key = os.getenv("HF_TOKEN", "local")
-
-    if not base_url or not model_name:
-        raise RuntimeError("API_BASE_URL and MODEL_NAME must be set.")
-
-    client = OpenAI(base_url=base_url, api_key=api_key)
+    api_key = HF_TOKEN or "local"
+    client = OpenAI(base_url=API_BASE_URL, api_key=api_key)
     env = RazorpayItchOpenEnv()
 
     observation = env.reset(seed=seed)
     trajectory: list[dict[str, Any]] = []
 
-    for _ in range(max_steps):
-        action = query_model(client, model_name, observation)
+    print(json.dumps({"event": "[START]", "seed": seed, "max_steps": max_steps}))
+
+    for step_num in range(max_steps):
+        action = query_model(client, MODEL_NAME, observation)
         observation = env.step(action)
+        step_log: dict[str, Any] = {
+            "event": "[STEP]",
+            "step": step_num + 1,
+            "action": action.model_dump(),
+            "reward": observation.reward,
+            "done": observation.done,
+            "task_scores": observation.task_scores,
+        }
+        print(json.dumps(step_log))
         trajectory.append(
             {
                 "action": action.model_dump(),
@@ -91,6 +101,7 @@ def run_episode(max_steps: int, seed: int) -> dict[str, Any]:
         "trajectory": trajectory,
     }
     env.close()
+    print(json.dumps({"event": "[END]", "steps": len(trajectory), "final_task_scores": observation.task_scores}))
     return summary
 
 

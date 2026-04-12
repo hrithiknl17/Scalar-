@@ -23,12 +23,18 @@ class RazorpayItchOpenEnv(
 ):
     SUPPORTS_CONCURRENT_SESSIONS = True
 
+    SCENARIO_CONFIGS = {
+        "easy":   dict(n_factories=5,  n_trucks=5, max_steps=120),
+        "medium": dict(n_factories=10, n_trucks=5, max_steps=240),
+        "hard":   dict(n_factories=15, n_trucks=3, max_steps=480),
+    }
+
     def __init__(
         self,
         n_factories: int = 10,
         n_trucks: int = 5,
         grid_size: float = 100.0,
-        max_steps: int = 480,
+        max_steps: int = 240,
         seed: Optional[int] = None,
     ):
         super().__init__()
@@ -39,7 +45,9 @@ class RazorpayItchOpenEnv(
             max_steps=max_steps,
             seed=seed,
         )
+        self._gym_env.reset(seed=seed)  # ensure factories/trucks are populated
         self.max_steps = max_steps
+        self._n_factories = n_factories
         self._state = FreightState(
             episode_id="init",
             step_count=0,
@@ -60,9 +68,17 @@ class RazorpayItchOpenEnv(
         self,
         seed: Optional[int] = None,
         episode_id: Optional[str] = None,
+        scenario: Optional[str] = None,
         **kwargs,
     ) -> FreightObservation:
         self._reset_rubric()
+        if scenario and scenario in self.SCENARIO_CONFIGS:
+            cfg = self.SCENARIO_CONFIGS[scenario]
+            self._gym_env.n_factories = cfg["n_factories"]
+            self._gym_env.n_trucks = cfg["n_trucks"]
+            self.max_steps = cfg["max_steps"]
+            self._gym_env.max_steps = cfg["max_steps"]
+            self._n_factories = cfg["n_factories"]
         self._gym_env.reset(seed=seed)
         self._state = FreightState(
             episode_id=episode_id or str(uuid.uuid4()),
@@ -177,7 +193,11 @@ class RazorpayItchOpenEnv(
         else:
             medium_task = 0.0
 
-        hard_task = max(0.0, 1.0 - (self._gym_env.overflow_events / 100.0))
+        # Normalize overflow against opportunity: steps_elapsed × n_factories
+        steps_elapsed = max(1, self._state.step_count)
+        max_possible_overflows = steps_elapsed * self._n_factories
+        overflow_rate = self._gym_env.overflow_events / max_possible_overflows
+        hard_task = max(0.0, 1.0 - overflow_rate)
 
         return {
             "easy_deliver_one_load": round(min(max(easy_task, 0.0), 1.0), 4),
